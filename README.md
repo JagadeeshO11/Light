@@ -1,15 +1,16 @@
 # Light 🔦
 
-A standalone Motorola-style double-chop flashlight gesture service for Android.
+A launcher-visible Android app for double-chop flashlight gesture control.
 
 ## Use
-1. Install the APK.
-2. Add **Gesture torch** from Android Quick Settings tile editor.
-3. Tap the tile once. Grant Camera permission when prompted.
-4. Make two deliberate, quick opposite chopping movements to toggle the rear flashlight.
-5. Tap the tile again, or use **Stop** in the ongoing notification, to stop detection.
+1. Install Light from the APK.
+2. Open the **Light** app from your home screen or app drawer.
+3. Grant Camera permission (and Notifications when requested).
+4. Background gesture detection starts automatically. Leave the app or lock the screen.
+5. Make two deliberate, quick opposite chopping movements to toggle the rear flashlight.
+6. Reopen Light and tap **STOP BACKGROUND SERVICE** to stop detection.
 
-The app has no launcher/app-drawer icon and no normal settings screen. The Quick Settings tile is its control surface. Android displays an ongoing notification while motion detection is active.
+The app has a normal launcher icon and a small home screen with Start/Stop controls. Motion detection runs in a foreground service, so Android displays an ongoing notification while it is active. You can also add the **Gesture torch** Quick Settings tile.
 
 ## Gesture detection
 - Uses the linear-acceleration sensor when available; otherwise uses a gravity-filtered accelerometer.
@@ -18,8 +19,8 @@ The app has no launcher/app-drawer icon and no normal settings screen. The Quick
 - Uses a cooldown to prevent repeated toggles.
 - Sensor readings stay in memory and are not uploaded.
 
-## Permissions
-Camera permission is used only for Android's torch API. A foreground service keeps sensor detection active in the background. Android may restrict sensor delivery under vendor battery management, so real-device testing is required.
+## Permissions and background behavior
+Camera permission is used only for Android's torch API. The foreground service keeps sensor detection active when the app is not on screen. Android and some device battery managers can still restrict background services; allow Light to run unrestricted in battery settings if detection stops after a while. Android does not allow an app to hide its ongoing foreground-service notification.
 
 ## Build
 GitHub Actions builds the standalone APK named light.apk on every push to main. Download it from the workflow run's Artifacts section.
