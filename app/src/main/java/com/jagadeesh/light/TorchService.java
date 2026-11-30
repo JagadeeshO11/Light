@@ -21,11 +21,11 @@ public final class TorchService extends Service implements SensorEventListener {
     private static final String TAG = "LightGesture";
     private static final String CHANNEL = "light_gesture";
     private static final int NOTIFICATION_ID = 7;
-    private static final float PEAK_THRESHOLD = 8.0f;
+    private static final float PEAK_THRESHOLD = 5.8f;
     private static final float RELEASE_THRESHOLD = 2.4f;
-    private static final float OPPOSITE_DOT_THRESHOLD = -0.45f;
-    private static final long MIN_PEAK_GAP_MS = 110;
-    private static final long MAX_PEAK_GAP_MS = 560;
+    private static final float OPPOSITE_DOT_THRESHOLD = -0.20f;
+    private static final long MIN_PEAK_GAP_MS = 80;
+    private static final long MAX_PEAK_GAP_MS = 850;
     private static final long COOLDOWN_MS = 700;
 
     private static volatile boolean running;
@@ -85,6 +85,12 @@ public final class TorchService extends Service implements SensorEventListener {
             setTorch(false);
             stopSelf();
             return START_NOT_STICKY;
+        }
+        if (intent != null && "TOGGLE_TORCH".equals(intent.getAction())) {
+            setTorch(!torchOn);
+            NotificationManager manager = getSystemService(NotificationManager.class);
+            if (manager != null) manager.notify(NOTIFICATION_ID, buildNotification());
+            return START_STICKY;
         }
         if (intent != null && "UPDATE_NOTIFICATION".equals(intent.getAction())) {
             NotificationManager manager = getSystemService(NotificationManager.class);
@@ -181,12 +187,17 @@ public final class TorchService extends Service implements SensorEventListener {
     private void toggleTorch() { setTorch(!torchOn); }
 
     private void setTorch(boolean enabled) {
-        if (camera == null || cameraId == null) return;
+        if (camera == null || cameraId == null) {
+            Log.w(TAG, "No rear camera with flash is available");
+            return;
+        }
         try {
             camera.setTorchMode(cameraId, enabled);
             torchOn = enabled;
+        } catch (SecurityException e) {
+            Log.e(TAG, "Camera permission is missing. Re-open Light and grant Camera permission.", e);
         } catch (Exception e) {
-            Log.w(TAG, "Torch change failed", e);
+            Log.e(TAG, "Torch change failed for camera " + cameraId, e);
         }
     }
 
@@ -204,9 +215,11 @@ public final class TorchService extends Service implements SensorEventListener {
 
     private Notification buildNotification() {
         Intent stop = new Intent(this, TorchService.class).setAction("STOP");
+        Intent toggle = new Intent(this, TorchService.class).setAction("TOGGLE_TORCH");
         int flags = PendingIntent.FLAG_UPDATE_CURRENT;
         if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
         PendingIntent pending = PendingIntent.getService(this, 8, stop, flags);
+        PendingIntent togglePending = PendingIntent.getService(this, 10, toggle, flags);
         Notification.Builder builder = Build.VERSION.SDK_INT >= 26
                 ? new Notification.Builder(this, CHANNEL) : new Notification.Builder(this);
         boolean always = getSharedPreferences("light_settings", MODE_PRIVATE)
@@ -215,9 +228,10 @@ public final class TorchService extends Service implements SensorEventListener {
         PendingIntent modePending = PendingIntent.getBroadcast(this, 9, mode, flags);
         return builder.setSmallIcon(android.R.drawable.ic_lock_idle_charging)
                 .setContentTitle("Light gesture active")
-                .setContentText(always ? "Double-chop ready • Auto-start after reboot ON"
-                        : "Double-chop ready • Auto-start OFF")
+                .setContentText((torchOn ? "Torch ON" : "Double-chop ready")
+                        + (always ? " • Auto-start ON" : " • Auto-start OFF"))
                 .setOngoing(true).setOnlyAlertOnce(true)
+                .addAction(android.R.drawable.ic_media_play, torchOn ? "Torch status" : "Test torch", togglePending)
                 .addAction(android.R.drawable.ic_media_pause, "Stop", pending)
                 .addAction(android.R.drawable.ic_lock_idle_alarm,
                         always ? "Disable auto-start" : "Auto-start off", modePending)
