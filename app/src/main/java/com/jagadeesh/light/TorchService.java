@@ -25,9 +25,9 @@ public final class TorchService extends Service implements SensorEventListener {
     private static final float PEAK_THRESHOLD = 4.2f;
     private static final float RELEASE_THRESHOLD = 1.8f;
     private static final float OPPOSITE_DOT_THRESHOLD = -0.10f;
-    private static final long MIN_PEAK_GAP_MS = 80;
-    private static final long MAX_PEAK_GAP_MS = 1000;
-    private static final long COOLDOWN_MS = 700;
+    private static final long MIN_PEAK_GAP_MS = 60;
+    private static final long MAX_PEAK_GAP_MS = 1500;
+    private static final long COOLDOWN_MS = 400;
 
     private static volatile boolean running;
     private SensorManager sensors;
@@ -146,7 +146,7 @@ public final class TorchService extends Service implements SensorEventListener {
         if (magnitude < RELEASE_THRESHOLD) {
             if (!armed) {
                 if (belowReleaseSince == 0) belowReleaseSince = now;
-                if (now - belowReleaseSince >= 35) armed = true;
+                if (now - belowReleaseSince >= 50) armed = true;
             }
             if (firstPeakAt != 0 && now - firstPeakAt > MAX_PEAK_GAP_MS) resetGesture();
             return;
