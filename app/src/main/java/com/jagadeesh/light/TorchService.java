@@ -14,6 +14,7 @@ import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraManager;
 import android.os.Build;
 import android.os.IBinder;
+import android.os.PowerManager;
 import android.os.SystemClock;
 import android.util.Log;
 
@@ -21,11 +22,11 @@ public final class TorchService extends Service implements SensorEventListener {
     private static final String TAG = "LightGesture";
     private static final String CHANNEL = "light_gesture";
     private static final int NOTIFICATION_ID = 7;
-    private static final float PEAK_THRESHOLD = 5.8f;
-    private static final float RELEASE_THRESHOLD = 2.4f;
-    private static final float OPPOSITE_DOT_THRESHOLD = -0.20f;
+    private static final float PEAK_THRESHOLD = 4.2f;
+    private static final float RELEASE_THRESHOLD = 1.8f;
+    private static final float OPPOSITE_DOT_THRESHOLD = -0.10f;
     private static final long MIN_PEAK_GAP_MS = 80;
-    private static final long MAX_PEAK_GAP_MS = 850;
+    private static final long MAX_PEAK_GAP_MS = 1000;
     private static final long COOLDOWN_MS = 700;
 
     private static volatile boolean running;
@@ -43,6 +44,7 @@ public final class TorchService extends Service implements SensorEventListener {
     private float firstX, firstY, firstZ;
     private float gravityX, gravityY, gravityZ;
     private boolean gravityReady;
+    private PowerManager.WakeLock sensorWakeLock;
 
     private final CameraManager.TorchCallback torchCallback = new CameraManager.TorchCallback() {
         @Override public void onTorchModeChanged(String id, boolean enabled) {
@@ -75,6 +77,18 @@ public final class TorchService extends Service implements SensorEventListener {
             Sensor proximity = sensors.getDefaultSensor(Sensor.TYPE_PROXIMITY);
             if (motionSensor != null) sensors.registerListener(this, motionSensor, SensorManager.SENSOR_DELAY_GAME);
             if (proximity != null) sensors.registerListener(this, proximity, SensorManager.SENSOR_DELAY_NORMAL);
+            // Non-wakeup sensors stop delivering events while the CPU sleeps. Keep the
+            // CPU awake only when Android cannot provide a wake-up motion sensor.
+            if (motionSensor != null && !motionSensor.isWakeUpSensor()) {
+                PowerManager power = (PowerManager) getSystemService(POWER_SERVICE);
+                if (power != null) {
+                    sensorWakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Light:ShakeDetection");
+                    sensorWakeLock.setReferenceCounted(false);
+                    sensorWakeLock.acquire();
+                    Log.i(TAG, "Using partial wake lock for non-wakeup motion sensor");
+                }
+            }
+            if (motionSensor == null) Log.e(TAG, "No accelerometer or linear-acceleration sensor is available");
         }
     }
 
@@ -243,6 +257,7 @@ public final class TorchService extends Service implements SensorEventListener {
     @Override public void onDestroy() {
         running = false;
         if (sensors != null) sensors.unregisterListener(this);
+        if (sensorWakeLock != null && sensorWakeLock.isHeld()) sensorWakeLock.release();
         if (camera != null) {
             try { camera.unregisterTorchCallback(torchCallback); } catch (Exception ignored) { }
         }
