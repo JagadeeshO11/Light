@@ -47,12 +47,13 @@
         <service
             android:name=".GestureTileService"
             android:label="Gesture torch"
-            android:icon="@android:drawable/ic_lock_idle_charging"
+            android:icon="@drawable/ic_flashlight_tile"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
             </intent-filter>
+            <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />
         </service>
 
         <service
