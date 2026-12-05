@@ -48,7 +48,7 @@ public final class TorchService extends Service implements SensorEventListener {
 
     private final CameraManager.TorchCallback torchCallback = new CameraManager.TorchCallback() {
         @Override public void onTorchModeChanged(String id, boolean enabled) {
-            if (cameraId == null || cameraId.equals(id)) torchOn = enabled;
+            if (cameraId == null || cameraId.equals(id)) {\n                torchOn = enabled;\n                getSharedPreferences("light_settings", MODE_PRIVATE).edit()\n                        .putBoolean("quick_tile_torch_on", enabled).apply();\n            }
         }
     };
 
@@ -208,6 +208,8 @@ public final class TorchService extends Service implements SensorEventListener {
         try {
             camera.setTorchMode(cameraId, enabled);
             torchOn = enabled;
+            getSharedPreferences("light_settings", MODE_PRIVATE).edit()
+                    .putBoolean("quick_tile_torch_on", enabled).apply();
         } catch (SecurityException e) {
             Log.e(TAG, "Camera permission is missing. Re-open Light and grant Camera permission.", e);
         } catch (Exception e) {
