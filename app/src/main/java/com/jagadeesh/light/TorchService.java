@@ -48,7 +48,11 @@ public final class TorchService extends Service implements SensorEventListener {
 
     private final CameraManager.TorchCallback torchCallback = new CameraManager.TorchCallback() {
         @Override public void onTorchModeChanged(String id, boolean enabled) {
-            if (cameraId == null || cameraId.equals(id)) {\n                torchOn = enabled;\n                getSharedPreferences("light_settings", MODE_PRIVATE).edit()\n                        .putBoolean("quick_tile_torch_on", enabled).apply();\n            }
+            if (cameraId == null || cameraId.equals(id)) {
+                torchOn = enabled;
+                getSharedPreferences("light_settings", MODE_PRIVATE).edit()
+                        .putBoolean("quick_tile_torch_on", enabled).apply();
+            }
         }
     };
 
@@ -57,6 +61,8 @@ public final class TorchService extends Service implements SensorEventListener {
     @Override public void onCreate() {
         super.onCreate();
         running = true;
+        getSharedPreferences("light_settings", MODE_PRIVATE).edit()
+                .putBoolean("chop_enabled", true).apply();
         createChannel();
         startForeground(NOTIFICATION_ID, buildNotification());
         camera = (CameraManager) getSystemService(CAMERA_SERVICE);
@@ -95,7 +101,8 @@ public final class TorchService extends Service implements SensorEventListener {
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent != null && "STOP".equals(intent.getAction())) {
             getSharedPreferences("light_settings", MODE_PRIVATE).edit()
-                    .putBoolean("always_active", false).apply();
+                    .putBoolean("always_active", false)
+                    .putBoolean("chop_enabled", false).apply();
             setTorch(false);
             stopSelf();
             return START_NOT_STICKY;
@@ -220,8 +227,8 @@ public final class TorchService extends Service implements SensorEventListener {
     private void createChannel() {
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationChannel channel = new NotificationChannel(
-                    CHANNEL, "Gesture torch", NotificationManager.IMPORTANCE_LOW);
-            channel.setDescription("Ongoing notification for chop gesture detection");
+                    CHANNEL, "Chop detection", NotificationManager.IMPORTANCE_LOW);
+            channel.setDescription("Ongoing notification while chop detection is enabled");
             channel.setSound(null, null);
             channel.enableVibration(false);
             NotificationManager manager = getSystemService(NotificationManager.class);
@@ -243,7 +250,7 @@ public final class TorchService extends Service implements SensorEventListener {
         Intent mode = new Intent(this, AlwaysActiveReceiver.class).setAction("DISABLE_ALWAYS");
         PendingIntent modePending = PendingIntent.getBroadcast(this, 9, mode, flags);
         return builder.setSmallIcon(android.R.drawable.ic_lock_idle_charging)
-                .setContentTitle("Light gesture active")
+                .setContentTitle("Light chop mode active")
                 .setContentText((torchOn ? "Torch ON" : "Double-chop ready")
                         + (always ? " • Auto-start ON" : " • Auto-start OFF"))
                 .setOngoing(true).setOnlyAlertOnce(true)
@@ -258,6 +265,8 @@ public final class TorchService extends Service implements SensorEventListener {
 
     @Override public void onDestroy() {
         running = false;
+        getSharedPreferences("light_settings", MODE_PRIVATE).edit()
+                .putBoolean("chop_enabled", false).apply();
         if (sensors != null) sensors.unregisterListener(this);
         if (sensorWakeLock != null && sensorWakeLock.isHeld()) sensorWakeLock.release();
         if (camera != null) {
