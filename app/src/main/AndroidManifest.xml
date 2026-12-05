@@ -46,8 +46,8 @@
 
         <service
             android:name=".GestureTileService"
-            android:label="Gesture torch"
-            android:icon="@drawable/ic_flashlight_tile"
+            android:label="Chop mode"
+            android:icon="@drawable/ic_chop_tile"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
             android:exported="true">
             <intent-filter>
