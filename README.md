@@ -10,7 +10,7 @@ A launcher-visible Android app for double-chop flashlight gesture control.
 5. Make two deliberate, quick opposite chopping movements to toggle the rear flashlight.
 6. Reopen Light and tap **STOP BACKGROUND SERVICE** to stop detection.
 
-The app has a normal launcher icon and a small home screen with Start/Stop controls. Motion detection runs in a foreground service, so Android displays an ongoing notification while it is active. You can also add the **Gesture torch** Quick Settings tile.
+The app has a normal launcher icon and a small home screen with Start/Stop controls. Motion detection runs in a foreground service, so Android displays an ongoing notification while it is active. You can also add the **Flashlight** Quick Settings tile for one-tap ON/OFF control, even when gesture detection is stopped.
 
 ## Gesture detection
 - Uses the linear-acceleration sensor when available; otherwise uses a gravity-filtered accelerometer.
