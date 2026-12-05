@@ -26,9 +26,14 @@ public final class GestureTileService extends TileService {
             // Permission must be granted from the app UI before the tile can use CameraManager.
             Intent launch = new Intent(this, StartActivity.class)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-            startActivityAndCollapse(android.app.PendingIntent.getActivity(
-                    this, 41, launch, android.app.PendingIntent.FLAG_UPDATE_CURRENT
-                            | android.app.PendingIntent.FLAG_IMMUTABLE));
+            if (Build.VERSION.SDK_INT >= 34) {
+                android.app.PendingIntent pending = android.app.PendingIntent.getActivity(
+                        this, 41, launch, android.app.PendingIntent.FLAG_UPDATE_CURRENT
+                                | android.app.PendingIntent.FLAG_IMMUTABLE);
+                startActivityAndCollapse(pending);
+            } else {
+                startActivityAndCollapse(launch);
+            }
             return;
         }
 
